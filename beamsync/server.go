@@ -487,6 +487,21 @@ func sha256Hex(data []byte) string {
 	return hex.EncodeToString(sum[:])
 }
 
+func sha256File(filePath string) (string, error) {
+	file, err := os.Open(filePath)
+	if err != nil {
+		return "", err
+	}
+	defer file.Close()
+
+	hash := sha256.New()
+	if _, err := io.Copy(hash, file); err != nil {
+		return "", err
+	}
+
+	return hex.EncodeToString(hash.Sum(nil)), nil
+}
+
 func hashMatches(expected string, actual string) bool {
 	expected = strings.TrimSpace(expected)
 	return expected == "" || strings.EqualFold(expected, actual)
@@ -1560,6 +1575,15 @@ func StartSender(filePaths []string, callback EventCallback) (*HTTPServer, strin
 			}
 
 			w.Header().Set("Content-Length", fmt.Sprintf("%d", fileInfo.Size()))
+
+			// Calculate and set SHA-256 hash header for integrity verification
+			if hash, err := sha256File(filePath); err == nil {
+				w.Header().Set("X-Content-SHA256", hash)
+				w.Header().Set("Access-Control-Expose-Headers", "X-Filename, X-Content-SHA256")
+			} else {
+				w.Header().Set("Access-Control-Expose-Headers", "X-Filename")
+			}
+
 			// Detect real MIME type from extension so mobile can open the file directly.
 			// Fall back to octet-stream only for unknown/binary types.
 			mimeType := mime.TypeByExtension(filepath.Ext(filename))
@@ -1632,6 +1656,15 @@ func StartSender(filePaths []string, callback EventCallback) (*HTTPServer, strin
 				}
 
 				w.Header().Set("Content-Length", fmt.Sprintf("%d", fileInfo.Size()))
+
+				// Calculate and set SHA-256 hash header for integrity verification
+				if hash, err := sha256File(filePath); err == nil {
+					w.Header().Set("X-Content-SHA256", hash)
+					w.Header().Set("Access-Control-Expose-Headers", "X-Filename, X-Content-SHA256")
+				} else {
+					w.Header().Set("Access-Control-Expose-Headers", "X-Filename")
+				}
+
 				// Detect real MIME type from extension so mobile can open the file directly.
 				// Fall back to octet-stream only for unknown/binary types.
 				mimeType := mime.TypeByExtension(filepath.Ext(filePath))
