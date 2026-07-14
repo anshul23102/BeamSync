@@ -1089,7 +1089,11 @@ func StartServer(uploadDir string, startPort int, settings TransferSettings, cal
 				}
 				if err := json.NewDecoder(part).Decode(&manifest); err == nil {
 					for _, f := range manifest {
-						fileSizes[f.Name] = f.Size
+						// Sanitize manifest filenames to prevent path traversal
+						safeName := filepath.Base(strings.TrimSpace(f.Name))
+						if safeName != "" && safeName != "." {
+							fileSizes[safeName] = f.Size
+						}
 					}
 					fmt.Printf("📦 Manifest received: %d files registered\n", len(manifest))
 				}
@@ -1138,7 +1142,7 @@ func StartServer(uploadDir string, startPort int, settings TransferSettings, cal
 					io.Copy(io.Discard, part) // must drain before NextPart()
 					part.Close()
 					state.endUpload()
-					size := fileSizes[filename]
+					size := fileSizes[rawName]
 					if size == 0 {
 						size = prefixSize
 					}
@@ -1160,7 +1164,7 @@ func StartServer(uploadDir string, startPort int, settings TransferSettings, cal
 				// 1. Explicit size from manifest (sent by mobile JS)
 				// 2. Part header Content-Length
 				// 3. Request Content-Length (only accurate for single-file uploads)
-				if sz, ok := fileSizes[filename]; ok {
+				if sz, ok := fileSizes[rawName]; ok {
 					estTotal = sz
 				} else if cl, _ := strconv.ParseInt(part.Header.Get("Content-Length"), 10, 64); cl > 0 {
 					estTotal = cl
