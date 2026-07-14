@@ -1541,6 +1541,7 @@ func StartSender(filePaths []string, callback EventCallback) (*HTTPServer, strin
 			}()
 			w.Header().Set("Cache-Control", "no-store, no-cache, must-revalidate")
 			w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="%s"`, filename))
+			w.Header().Set("X-Content-Type-Options", "nosniff")
 			// Expose the real filename so the mobile JS can use it for link.download
 			w.Header().Set("X-Filename", filename)
 			w.Header().Set("Access-Control-Expose-Headers", "X-Filename")
@@ -1613,6 +1614,7 @@ func StartSender(filePaths []string, callback EventCallback) (*HTTPServer, strin
 				}()
 				w.Header().Set("Cache-Control", "no-store, no-cache, must-revalidate")
 				w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="%s"`, realName))
+				w.Header().Set("X-Content-Type-Options", "nosniff")
 				// Expose the real filename so the mobile JS can use it for link.download
 				w.Header().Set("X-Filename", realName)
 				w.Header().Set("Access-Control-Expose-Headers", "X-Filename")
